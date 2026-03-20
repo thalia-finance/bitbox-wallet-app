@@ -31,7 +31,7 @@ func newSignatureTest(t *testing.T) *transactionsSuite {
 	return s
 }
 
-func signingAddress(t *testing.T, scriptType signing.ScriptType, index uint32) *addresses.AccountAddress {
+func signingAddress(t *testing.T, scriptType signing.ScriptType, index uint32) addresses.AccountAddress {
 	t.Helper()
 	master, err := hdkeychain.NewMaster(make([]byte, hdkeychain.RecommendedSeedLen), &chaincfg.TestNet3Params)
 	require.NoError(t, err)
@@ -44,13 +44,13 @@ func signingAddress(t *testing.T, scriptType signing.ScriptType, index uint32) *
 }
 
 // signTestInput uses the same deterministic master key as addressesTest.NewAddressChain.
-func signTestInput(t *testing.T, tx *wire.MsgTx, index int, address *addresses.AccountAddress, parents ...*wire.MsgTx) {
+func signTestInput(t *testing.T, tx *wire.MsgTx, index int, address addresses.AccountAddress, parents ...*wire.MsgTx) {
 	t.Helper()
 	master, err := hdkeychain.NewMaster(make([]byte, hdkeychain.RecommendedSeedLen), &chaincfg.TestNet3Params)
 	require.NoError(t, err)
-	chain, err := master.Derive(address.Derivation.SimpleChainIndex())
+	chain, err := master.Derive(address.Derivation().SimpleChainIndex())
 	require.NoError(t, err)
-	key, err := chain.Derive(address.Derivation.AddressIndex)
+	key, err := chain.Derive(address.Derivation().AddressIndex)
 	require.NoError(t, err)
 	privateKey, err := key.ECPrivKey()
 	require.NoError(t, err)
@@ -64,7 +64,7 @@ func signTestInput(t *testing.T, tx *wire.MsgTx, index int, address *addresses.A
 	output := previousOutputs.FetchPrevOutput(tx.TxIn[index].PreviousOutPoint)
 	require.NotNil(t, output)
 	sigHashes := txscript.NewTxSigHashes(tx, previousOutputs)
-	switch address.AccountConfiguration.ScriptType() {
+	switch address.AccountConfiguration().ScriptType() {
 	case signing.ScriptTypeP2PKH:
 		tx.TxIn[index].SignatureScript, err = txscript.SignatureScript(
 			tx, index, output.PkScript, txscript.SigHashAll, privateKey, true)
@@ -73,14 +73,14 @@ func signTestInput(t *testing.T, tx *wire.MsgTx, index int, address *addresses.A
 		tx.TxIn[index].Witness, err = txscript.WitnessSignature(
 			tx, sigHashes, index, output.Value, script, txscript.SigHashAll, privateKey, true)
 		require.NoError(t, err)
-		if address.AccountConfiguration.ScriptType() == signing.ScriptTypeP2WPKHP2SH {
-			tx.TxIn[index].SignatureScript, err = txscript.NewScriptBuilder().AddData(address.RedeemScript).Script()
+		if address.AccountConfiguration().ScriptType() == signing.ScriptTypeP2WPKHP2SH {
+			tx.TxIn[index].SignatureScript, err = txscript.NewScriptBuilder().AddData(address.RedeemScript()).Script()
 		}
 	case signing.ScriptTypeP2TR:
 		tx.TxIn[index].Witness, err = txscript.TaprootWitnessSignature(
 			tx, sigHashes, index, output.Value, output.PkScript, txscript.SigHashDefault, privateKey)
 	default:
-		t.Fatalf("unsupported test script type: %s", address.AccountConfiguration.ScriptType())
+		t.Fatalf("unsupported test script type: %s", address.AccountConfiguration().ScriptType())
 	}
 	require.NoError(t, err)
 }
