@@ -77,4 +77,7 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
-replace github.com/BitBoxSwiss/bitbox02-api-go => github.com/thalia-finance/bitbox02-api-go v0.0.0-20261222074939-213899a1fceb
+replace (
+	github.com/BitBoxSwiss/bitbox02-api-go => github.com/thalia-finance/bitbox02-api-go v0.0.0-20261222074939-213899a1fceb
+	github.com/BitBoxSwiss/block-client-go => github.com/thalia-finance/block-client-go v0.0.0-20261222074850-1173b7b43a62
+)
