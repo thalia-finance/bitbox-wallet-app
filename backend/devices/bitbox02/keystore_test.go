@@ -219,6 +219,23 @@ func TestSigningFirmwareRequirements(t *testing.T) {
 	)
 }
 
+// TestMuSig2FirmwareRequirements asserts that old firmware is rejected by its version, but that a
+// recent version alone is not taken for MuSig2 support: official releases lack it, so the device,
+// which is not reachable here, has to be asked.
+func TestMuSig2FirmwareRequirements(t *testing.T) {
+	require.ErrorIs(
+		t,
+		newKeystoreWithVersion(semver.NewSemVer(9, 28, 0)).
+			SupportsFeature(keystorePkg.FeatureBTCMuSig2Signing),
+		keystorePkg.ErrFirmwareUpgradeRequired,
+	)
+
+	err := newKeystoreWithVersion(semver.NewSemVer(9, 30, 0)).
+		SupportsFeature(keystorePkg.FeatureBTCMuSig2Signing)
+	require.Error(t, err)
+	require.NotErrorIs(t, err, keystorePkg.ErrFirmwareUpgradeRequired)
+}
+
 func TestSoftwareKeystoreSigningIsNotFirmwareGated(t *testing.T) {
 	masterKey, err := hdkeychain.NewMaster(
 		bytes.Repeat([]byte{0x01}, 32),

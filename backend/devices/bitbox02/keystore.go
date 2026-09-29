@@ -50,6 +50,19 @@ func (keystore *keystore) requireFirmwareVersion(minVersion *semver.SemVer) erro
 	return keystorePkg.ErrFirmwareUpgradeRequired
 }
 
+// requireMuSig2 returns an error if the device cannot sign MuSig2 inputs. The firmware version does
+// not tell, so the device is asked.
+func (keystore *keystore) requireMuSig2() error {
+	supported, err := keystore.device.SupportsBTCMuSig2()
+	if err != nil {
+		return err
+	}
+	if !supported {
+		return keystorePkg.ErrFirmwareUpgradeRequired
+	}
+	return nil
+}
+
 // SupportsFeature implements keystore.Keystore.
 func (keystore *keystore) SupportsFeature(feature keystorePkg.Feature) error {
 	switch feature {
@@ -63,6 +76,8 @@ func (keystore *keystore) SupportsFeature(feature keystorePkg.Feature) error {
 		return keystore.requireFirmwareVersion(minPaymentRequestVersion)
 	case keystorePkg.FeatureSwapPaymentRequests:
 		return keystore.requireFirmwareVersion(minSwapPaymentRequestVersion)
+	case keystorePkg.FeatureBTCMuSig2Signing:
+		return keystore.requireMuSig2()
 	default:
 		return keystorePkg.ErrUnsupportedFeature
 	}
