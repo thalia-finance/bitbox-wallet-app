@@ -1,7 +1,7 @@
 # codeberg.org/go-pdf/fpdf v0.12.0
 ## explicit; go 1.25.0
 codeberg.org/go-pdf/fpdf
-# github.com/BitBoxSwiss/bitbox02-api-go v0.0.0-20261202110150-31f9dafe86b7 => github.com/thalia-finance/bitbox02-api-go v0.0.0-20261222074939-213899a1fceb
+# github.com/BitBoxSwiss/bitbox02-api-go v0.0.0-20261202110150-31f9dafe86b7 => github.com/thalia-finance/bitbox02-api-go v0.0.0-20261222130640-79c686725255
 ## explicit; go 1.26
 github.com/BitBoxSwiss/bitbox02-api-go/api/bootloader
 github.com/BitBoxSwiss/bitbox02-api-go/api/common
@@ -67,30 +67,31 @@ github.com/btcsuite/btcd/mining
 github.com/btcsuite/btcd/address/v2
 github.com/btcsuite/btcd/address/v2/base58
 github.com/btcsuite/btcd/address/v2/bech32
-# github.com/btcsuite/btcd/btcec/v2 v2.5.0
+# github.com/btcsuite/btcd/btcec/v2 v2.5.0 => github.com/guggero/btcd/btcec/v2 v2.0.0-20260929124357-00028b43b277
 ## explicit; go 1.25
 github.com/btcsuite/btcd/btcec/v2
 github.com/btcsuite/btcd/btcec/v2/ecdsa
 github.com/btcsuite/btcd/btcec/v2/schnorr
-# github.com/btcsuite/btcd/btcutil/v2 v2.0.1
+github.com/btcsuite/btcd/btcec/v2/schnorr/musig2
+# github.com/btcsuite/btcd/btcutil/v2 v2.0.1 => github.com/guggero/btcd/btcutil/v2 v2.0.0-20260929124357-00028b43b277
 ## explicit; go 1.25
 github.com/btcsuite/btcd/btcutil/v2
 github.com/btcsuite/btcd/btcutil/v2/gcs
 github.com/btcsuite/btcd/btcutil/v2/gcs/builder
 github.com/btcsuite/btcd/btcutil/v2/hdkeychain
-# github.com/btcsuite/btcd/chaincfg/v2 v2.0.0
-## explicit; go 1.23.2
+# github.com/btcsuite/btcd/chaincfg/v2 v2.0.0 => github.com/guggero/btcd/chaincfg/v2 v2.0.0-20260929124357-00028b43b277
+## explicit; go 1.25
 github.com/btcsuite/btcd/chaincfg/v2
 # github.com/btcsuite/btcd/chainhash/v2 v2.0.0
 ## explicit; go 1.23.2
 github.com/btcsuite/btcd/chainhash/v2
-# github.com/btcsuite/btcd/psbt/v2 v2.0.0
-## explicit; go 1.25
+# github.com/btcsuite/btcd/psbt/v2 v2.0.0 => github.com/guggero/btcd/psbt/v2 v2.0.0-20260929124357-00028b43b277
+## explicit; go 1.25.0
 github.com/btcsuite/btcd/psbt/v2
-# github.com/btcsuite/btcd/txscript/v2 v2.0.0
+# github.com/btcsuite/btcd/txscript/v2 v2.0.0 => github.com/guggero/btcd/txscript/v2 v2.0.0-20260929124357-00028b43b277
 ## explicit; go 1.25
 github.com/btcsuite/btcd/txscript/v2
-# github.com/btcsuite/btcd/wire/v2 v2.0.1
+# github.com/btcsuite/btcd/wire/v2 v2.0.1 => github.com/guggero/btcd/wire/v2 v2.0.0-20260929124357-00028b43b277
 ## explicit; go 1.25
 github.com/btcsuite/btcd/wire/v2
 # github.com/btcsuite/btclog v1.0.0
@@ -404,5 +405,11 @@ google.golang.org/protobuf/types/known/emptypb
 # gopkg.in/yaml.v3 v3.0.1
 ## explicit
 gopkg.in/yaml.v3
-# github.com/BitBoxSwiss/bitbox02-api-go => github.com/thalia-finance/bitbox02-api-go v0.0.0-20261222074939-213899a1fceb
+# github.com/BitBoxSwiss/bitbox02-api-go => github.com/thalia-finance/bitbox02-api-go v0.0.0-20261222130640-79c686725255
 # github.com/BitBoxSwiss/block-client-go => github.com/thalia-finance/block-client-go v0.0.0-20261222074850-1173b7b43a62
+# github.com/btcsuite/btcd/btcec/v2 => github.com/guggero/btcd/btcec/v2 v2.0.0-20260929124357-00028b43b277
+# github.com/btcsuite/btcd/btcutil/v2 => github.com/guggero/btcd/btcutil/v2 v2.0.0-20260929124357-00028b43b277
+# github.com/btcsuite/btcd/chaincfg/v2 => github.com/guggero/btcd/chaincfg/v2 v2.0.0-20260929124357-00028b43b277
+# github.com/btcsuite/btcd/psbt/v2 => github.com/guggero/btcd/psbt/v2 v2.0.0-20260929124357-00028b43b277
+# github.com/btcsuite/btcd/txscript/v2 => github.com/guggero/btcd/txscript/v2 v2.0.0-20260929124357-00028b43b277
+# github.com/btcsuite/btcd/wire/v2 => github.com/guggero/btcd/wire/v2 v2.0.0-20260929124357-00028b43b277

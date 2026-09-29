@@ -18,6 +18,9 @@ const (
 	// ErrUserAbort is returned when the user aborts an action on the device.
 	ErrUserAbort = 104
 
+	// ErrInvalidState is returned when the endpoint can't be called in the current device state.
+	ErrInvalidState = 105
+
 	// ErrDisabled is returned when a function is disabled in the device firmware.
 	ErrDisabled = 106
 )

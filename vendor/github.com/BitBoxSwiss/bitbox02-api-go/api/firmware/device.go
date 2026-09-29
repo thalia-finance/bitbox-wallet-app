@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
 
 	"github.com/BitBoxSwiss/bitbox02-api-go/api/common"
 	"github.com/BitBoxSwiss/bitbox02-api-go/api/firmware/messages"
@@ -97,6 +98,10 @@ type Device struct {
 	apiLock sync.Mutex
 
 	status Status
+
+	// btcMuSig2Supported caches whether the firmware implements MuSig2 signing. nil if it was not
+	// asked yet.
+	btcMuSig2Supported atomic.Pointer[bool]
 
 	mu      sync.RWMutex
 	onEvent func(Event, interface{})
