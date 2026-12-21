@@ -214,20 +214,34 @@ func (headers *Headers) download() {
 	defer headers.log.Debug("stopped downloading")
 
 	downloadAndProcessBatch := func() {
-		defer headers.lock.Lock()()
+		unlock := headers.lock.RLock()
 		if headers.closed || headers.paused {
+			unlock()
 			return
 		}
 		db := headers.db
 		tip, err := db.Tip()
+		batchSize := headers.headersPerBatch
+		unlock()
 		if err != nil {
 			// TODO
 			return
 		}
-		headersResult, err := headers.blockchain.Headers(tip+1, headers.headersPerBatch)
+
+		// The fetch runs without the lock. While no server is reachable it
+		// returns only once the blockchain is paused or closed, and Pause,
+		// Close and every header read wait for the lock.
+		headersResult, err := headers.blockchain.Headers(tip+1, batchSize)
 		if err != nil {
 			// TODO
 			headers.log.WithError(err).Error("blockchain.Headers")
+			return
+		}
+
+		// Close may have closed the DB during the fetch. The tip read above
+		// is still current: only this goroutine writes the DB.
+		defer headers.lock.Lock()()
+		if headers.closed {
 			return
 		}
 		if err := headers.processBatch(db, tip, headersResult.Headers, headersResult.Max); err != nil {
