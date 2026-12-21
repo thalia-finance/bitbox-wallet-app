@@ -4,6 +4,7 @@ package electrum
 
 import (
 	"bytes"
+	"context"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/pem"
@@ -37,19 +38,20 @@ func SetClientSoftwareVersion(v *semver.SemVer) {
 }
 
 // establishConnection connects to a backend and returns an rpc client
-// or an error if the connection could not be established.
+// or an error if the connection could not be established. Canceling ctx ends
+// a dial in progress.
 func establishConnection(
-	serverInfo *config.ServerInfo, dialer proxy.Dialer) (net.Conn, error) {
+	ctx context.Context, serverInfo *config.ServerInfo, dialer proxy.Dialer) (net.Conn, error) {
 	var conn net.Conn
 	if serverInfo.TLS {
 		var err error
-		conn, err = newTLSConnection(serverInfo.Server, serverInfo.PEMCert, dialer)
+		conn, err = newTLSConnection(ctx, serverInfo.Server, serverInfo.PEMCert, dialer)
 		if err != nil {
 			return nil, err
 		}
 	} else {
 		var err error
-		conn, err = newTCPConnection(serverInfo.Server, dialer)
+		conn, err = newTCPConnection(ctx, serverInfo.Server, dialer)
 		if err != nil {
 			return nil, err
 		}
@@ -70,7 +72,8 @@ var systemRootCAs *x509.CertPool
 //
 // Otherwise the chain must verify against rootCert alone, and the hostname is not checked, so that
 // servers with self-signed certificates (or certificates from a private CA) can be pinned.
-func newTLSConnection(address string, rootCert string, dialer proxy.Dialer) (*tls.Conn, error) {
+func newTLSConnection(
+	ctx context.Context, address string, rootCert string, dialer proxy.Dialer) (*tls.Conn, error) {
 	// hostname is used as server name in SNI client hello during the handshake.
 	// It is set to empty string by tls.Client if address is an IP address.
 	hostname, _, err := net.SplitHostPort(address)
@@ -79,7 +82,7 @@ func newTLSConnection(address string, rootCert string, dialer proxy.Dialer) (*tl
 	}
 
 	if rootCert == "" {
-		conn, err := dialer.Dial("tcp", address)
+		conn, err := dial(ctx, dialer, address)
 		if err != nil {
 			return nil, errp.WithStack(err)
 		}
@@ -95,7 +98,7 @@ func newTLSConnection(address string, rootCert string, dialer proxy.Dialer) (*tl
 	if ok := caCertPool.AppendCertsFromPEM([]byte(rootCert)); !ok {
 		return nil, errp.New("Failed to append CA cert as trusted cert")
 	}
-	conn, err := dialer.Dial("tcp", address)
+	conn, err := dial(ctx, dialer, address)
 	if err != nil {
 		return nil, errp.WithStack(err)
 	}
@@ -141,12 +144,21 @@ func newTLSConnection(address string, rootCert string, dialer proxy.Dialer) (*tl
 	return tlsConn, nil
 }
 
-func newTCPConnection(address string, dialer proxy.Dialer) (net.Conn, error) {
-	conn, err := dialer.Dial("tcp", address)
+func newTCPConnection(ctx context.Context, address string, dialer proxy.Dialer) (net.Conn, error) {
+	conn, err := dial(ctx, dialer, address)
 	if err != nil {
 		return nil, errp.WithStack(err)
 	}
 	return conn, nil
+}
+
+// dial opens a TCP connection to address, ending the dial when ctx is canceled if the dialer
+// supports it, as net.Dialer and the SOCKS5 dialer do.
+func dial(ctx context.Context, dialer proxy.Dialer, address string) (net.Conn, error) {
+	if contextDialer, ok := dialer.(proxy.ContextDialer); ok {
+		return contextDialer.DialContext(ctx, "tcp", address)
+	}
+	return dialer.Dial("tcp", address)
 }
 
 // NewElectrumConnection connects to an Electrum server and returns a ElectrumClient instance to
@@ -168,9 +180,15 @@ func NewElectrumConnection(serverInfos []*config.ServerInfo, log *logrus.Entry, 
 	for _, serverInfo := range serverInfos {
 		servers = append(servers, &failover.Server[*client]{
 			Name: serverInfo.Server,
-			Connect: func() (*client, error) {
+			Connect: func(ctx context.Context) (*client, error) {
 				log := log.WithField("server", serverInfo.String())
 				log.Info("Trying to connect to backend")
+
+				// The TLS handshake and the version exchange run in
+				// electrum.Connect. Closing the connection when ctx is
+				// canceled ends them if the server stops answering, so
+				// Pause and Close do not wait on it.
+				stopClosingOnCancel := func() bool { return false }
 				c, err := electrum.Connect(&electrum.Options{
 					SoftwareVersion: softwareVersion,
 					// Slightly less than PingInterval according to the `electrum.Options` docs - a
@@ -178,9 +196,17 @@ func NewElectrumConnection(serverInfos []*config.ServerInfo, log *logrus.Entry, 
 					MethodTimeout: 50 * time.Second,
 					PingInterval:  time.Minute,
 					Dial: func() (net.Conn, error) {
-						return establishConnection(serverInfo, dialer)
+						conn, err := establishConnection(ctx, serverInfo, dialer)
+						if err != nil {
+							return nil, err
+						}
+						stopClosingOnCancel = context.AfterFunc(ctx, func() {
+							_ = conn.Close()
+						})
+						return conn, nil
 					},
 				})
+				stopClosingOnCancel()
 				if err != nil {
 					log.WithError(err).Error("Failover: backend is down")
 					return nil, err
@@ -268,7 +294,7 @@ func CheckElectrumServer(serverInfo *config.ServerInfo, log *logrus.Entry, diale
 		MethodTimeout:   30 * time.Second,
 		PingInterval:    -1,
 		Dial: func() (net.Conn, error) {
-			return establishConnection(serverInfo, dialer)
+			return establishConnection(context.Background(), serverInfo, dialer)
 		},
 	})
 	if err != nil {

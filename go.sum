@@ -229,8 +229,8 @@ github.com/syndtr/goleveldb v1.0.1-0.20210819022825-2ae1ddf74ef7 h1:epCh84lMvA70
 github.com/syndtr/goleveldb v1.0.1-0.20210819022825-2ae1ddf74ef7/go.mod h1:q4W45IWZaF22tdD+VEXcAWRA037jwmWEB5VWYORlTpc=
 github.com/thalia-finance/bitbox02-api-go v0.0.0-20261222130640-79c686725255 h1:L446/ucgUaD/BQYPUdyTSAzfcJzhZxwU9i7FQl/hDk0=
 github.com/thalia-finance/bitbox02-api-go v0.0.0-20261222130640-79c686725255/go.mod h1:uHCG7QHS/u60S6hhhffuR44Z15i9tqDLQtidOg6lanA=
-github.com/thalia-finance/block-client-go v0.0.0-20261222074850-1173b7b43a62 h1:AfrD+yrx423XdGVl/JMrHT+CoG7MUCSLHB3QAnvioy0=
-github.com/thalia-finance/block-client-go v0.0.0-20261222074850-1173b7b43a62/go.mod h1:AdtnyaA4L+yxt7eMl7iYroIzqbniP95K9VWiXjVwwZQ=
+github.com/thalia-finance/block-client-go v0.0.0-20261222130453-f5003cf81819 h1:Ka35wzFg2/Wx4ab1dPKjoA7R0KYDLUXvR6y/lJ6jET0=
+github.com/thalia-finance/block-client-go v0.0.0-20261222130453-f5003cf81819/go.mod h1:AdtnyaA4L+yxt7eMl7iYroIzqbniP95K9VWiXjVwwZQ=
 github.com/tklauser/go-sysconf v0.3.14 h1:g5vzr9iPFFz24v2KZXs/pvpvh8/V9Fw6vQK5ZZb78yU=
 github.com/tklauser/go-sysconf v0.3.14/go.mod h1:1ym4lWMLUOhuBOPGtRcJm7tEGX4SCYNEEEtghGG/8uY=
 github.com/tklauser/numcpus v0.8.0 h1:Mx4Wwe/FjZLeQsK/6kt2EOepwwSl7SmJrK5bV/dXYgY=

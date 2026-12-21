@@ -3,6 +3,7 @@
 package electrum
 
 import (
+	"context"
 	"crypto/tls"
 	"crypto/x509"
 	"io"
@@ -12,7 +13,9 @@ import (
 	"time"
 
 	"github.com/BitBoxSwiss/bitbox-wallet-app/backend/config"
+	"github.com/BitBoxSwiss/bitbox-wallet-app/util/logging"
 	"github.com/BitBoxSwiss/bitbox-wallet-app/util/test"
+	"github.com/BitBoxSwiss/block-client-go/failover"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -102,7 +105,7 @@ func TestEstablishConnectionTLS(t *testing.T) {
 			}
 			done := make(chan struct{})
 			go func() {
-				conn, err := establishConnection(info, dialer)
+				conn, err := establishConnection(context.Background(), info, dialer)
 				require.NoError(t, err, "establishConnection")
 				conn.Write([]byte("hello"))
 				var buf = make([]byte, 5)
@@ -181,7 +184,7 @@ func TestEstablishConnectionTLSSystemRoots(t *testing.T) {
 				Server: testcase.targetServer,
 				TLS:    true,
 			}
-			conn, err := establishConnection(info, dialer)
+			conn, err := establishConnection(context.Background(), info, dialer)
 			require.NoError(t, err, "establishConnection")
 			defer conn.Close()
 
@@ -201,5 +204,50 @@ func TestEstablishConnectionTLSSystemRoots(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, "hello", string(buf))
 		})
+	}
+}
+
+// TestPauseEndsConnectToSilentServer checks that Pause ends a connection
+// attempt to a server that accepts TCP but never answers the TLS handshake,
+// instead of waiting for it.
+func TestPauseEndsConnectToSilentServer(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer func() { _ = listener.Close() }()
+	accepted := make(chan net.Conn, 1)
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			accepted <- conn
+		}
+	}()
+
+	electrumConnection := NewElectrumConnection(
+		[]*config.ServerInfo{{Server: listener.Addr().String(), TLS: true}},
+		logging.Get().WithGroup("electrum_test"),
+		&net.Dialer{},
+	)
+	defer electrumConnection.Close()
+	result := make(chan error, 1)
+	go func() {
+		_, err := electrumConnection.Headers(0, 1)
+		result <- err
+	}()
+	select {
+	case conn := <-accepted:
+		defer func() { _ = conn.Close() }()
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "did not connect")
+	}
+
+	go electrumConnection.(interface{ Pause() }).Pause()
+	select {
+	case err := <-result:
+		require.ErrorIs(t, err, failover.ErrPaused)
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "Pause did not end the TLS handshake")
 	}
 }

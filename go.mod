@@ -79,7 +79,7 @@ require (
 
 replace (
 	github.com/BitBoxSwiss/bitbox02-api-go => github.com/thalia-finance/bitbox02-api-go v0.0.0-20261222130640-79c686725255
-	github.com/BitBoxSwiss/block-client-go => github.com/thalia-finance/block-client-go v0.0.0-20261222074850-1173b7b43a62
+	github.com/BitBoxSwiss/block-client-go => github.com/thalia-finance/block-client-go v0.0.0-20261222130453-f5003cf81819
 )
 
 // BIP-373 MuSig2 PSBT support (btcd PR 2198) and the MuSig2 signing helpers

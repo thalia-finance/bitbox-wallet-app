@@ -13,7 +13,7 @@ github.com/BitBoxSwiss/bitbox02-api-go/communication/u2fhid/hiddevice
 github.com/BitBoxSwiss/bitbox02-api-go/util/errp
 github.com/BitBoxSwiss/bitbox02-api-go/util/semver
 github.com/BitBoxSwiss/bitbox02-api-go/util/sleep
-# github.com/BitBoxSwiss/block-client-go v0.0.0-20250813114605-c276f6470c3d => github.com/thalia-finance/block-client-go v0.0.0-20261222074850-1173b7b43a62
+# github.com/BitBoxSwiss/block-client-go v0.0.0-20250813114605-c276f6470c3d => github.com/thalia-finance/block-client-go v0.0.0-20261222130453-f5003cf81819
 ## explicit; go 1.26.10
 github.com/BitBoxSwiss/block-client-go/electrum
 github.com/BitBoxSwiss/block-client-go/electrum/types
@@ -406,7 +406,7 @@ google.golang.org/protobuf/types/known/emptypb
 ## explicit
 gopkg.in/yaml.v3
 # github.com/BitBoxSwiss/bitbox02-api-go => github.com/thalia-finance/bitbox02-api-go v0.0.0-20261222130640-79c686725255
-# github.com/BitBoxSwiss/block-client-go => github.com/thalia-finance/block-client-go v0.0.0-20261222074850-1173b7b43a62
+# github.com/BitBoxSwiss/block-client-go => github.com/thalia-finance/block-client-go v0.0.0-20261222130453-f5003cf81819
 # github.com/btcsuite/btcd/btcec/v2 => github.com/guggero/btcd/btcec/v2 v2.0.0-20260929124357-00028b43b277
 # github.com/btcsuite/btcd/btcutil/v2 => github.com/guggero/btcd/btcutil/v2 v2.0.0-20260929124357-00028b43b277
 # github.com/btcsuite/btcd/chaincfg/v2 => github.com/guggero/btcd/chaincfg/v2 v2.0.0-20260929124357-00028b43b277
