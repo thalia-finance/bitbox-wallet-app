@@ -446,16 +446,18 @@ func (coin *Coin) Close() error {
 // Idempotent; a no-op before Initialize.
 func (coin *Coin) Pause() {
 	coin.log.Info("pausing coin")
-	if coin.headers != nil {
-		coin.headers.Pause()
-	}
 
 	// The production blockchain (the electrum failover client) implements
 	// Pause/Resume; test mocks may not, so we reach them through an
 	// optional interface rather than widening blockchain.Interface (which
-	// would force every implementer/mock to grow the methods).
+	// would force every implementer/mock to grow the methods). It is paused
+	// first, in the same order as Close.
 	if pausable, ok := coin.blockchain.(interface{ Pause() }); ok {
 		pausable.Pause()
+	}
+
+	if coin.headers != nil {
+		coin.headers.Pause()
 	}
 }
 
