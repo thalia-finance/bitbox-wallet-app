@@ -3,6 +3,7 @@
 package socksproxy
 
 import (
+	"net"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -15,4 +16,13 @@ func TestValidate(t *testing.T) {
 	require.NoError(t, NewSocksProxy(true, "127.0.0.1:9050").Validate())
 	require.Error(t, NewSocksProxy(true, "127.0.0.1:XXXX").Validate())
 	require.Error(t, NewSocksProxy(true, "127.0.0.1:9050 ").Validate())
+}
+
+// TestDirectDialerTimeout checks that a direct dial is bounded, so a server
+// that never answers is given up on after dialTimeout.
+func TestDirectDialerTimeout(t *testing.T) {
+	socksProxy := NewSocksProxy(false, "")
+	dialer, ok := socksProxy.GetTCPProxyDialer().(*net.Dialer)
+	require.True(t, ok)
+	require.Equal(t, dialTimeout, dialer.Timeout)
 }

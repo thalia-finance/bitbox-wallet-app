@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"time"
 
 	"github.com/BitBoxSwiss/bitbox-wallet-app/util/logging"
 	"github.com/sirupsen/logrus"
@@ -21,6 +22,11 @@ type SocksProxy struct {
 }
 
 const defaultProxyAddress = "127.0.0.1:9050"
+
+// dialTimeout bounds a direct TCP connect, so the Electrum failover moves on
+// from a server that does not answer instead of waiting out the OS connect
+// timeout.
+const dialTimeout = 10 * time.Second
 
 // NewSocksProxy returns a new socks proxy instance. If proxyAddress is the empty string, the default
 // address '127.0.0.1:9050' will be used.
@@ -71,7 +77,7 @@ func (socksProxy *SocksProxy) GetTCPProxyDialer() proxy.Dialer {
 		}
 		return dialer
 	}
-	return &net.Dialer{}
+	return &net.Dialer{Timeout: dialTimeout}
 }
 
 // GetHTTPClient returns a http client. Requests made with this client are proxied, if useProxy is true.
