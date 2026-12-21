@@ -5,20 +5,24 @@ package btc
 import (
 	"encoding/hex"
 	"math/big"
+	"net"
 	"os"
 	"path"
 	"testing"
+	"time"
 
 	"github.com/BitBoxSwiss/bitbox-wallet-app/backend/accounts/errors"
 	"github.com/BitBoxSwiss/bitbox-wallet-app/backend/coins/btc/blockchain"
 	blockchainMock "github.com/BitBoxSwiss/bitbox-wallet-app/backend/coins/btc/blockchain/mocks"
 	"github.com/BitBoxSwiss/bitbox-wallet-app/backend/coins/coin"
 	"github.com/BitBoxSwiss/bitbox-wallet-app/backend/coins/ltc"
+	"github.com/BitBoxSwiss/bitbox-wallet-app/backend/config"
 	"github.com/BitBoxSwiss/bitbox-wallet-app/util/errp"
 	"github.com/BitBoxSwiss/bitbox-wallet-app/util/socksproxy"
 	"github.com/BitBoxSwiss/bitbox-wallet-app/util/test"
 	"github.com/BitBoxSwiss/block-client-go/electrum/types"
 	"github.com/btcsuite/btcd/chaincfg/v2"
+	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 )
 
@@ -260,5 +264,39 @@ func (s *testSuite) TestValidateSilentPaymentAddress() {
 	default:
 		s.Require().Error(s.coin.ValidateSilentPaymentAddress(validBTC))
 		s.Require().Error(s.coin.ValidateSilentPaymentAddress(validTBTC))
+	}
+}
+
+// TestPauseWhileServersRefuse checks that Pause returns while the only
+// Electrum server refuses every connection and the failover waits to retry.
+func TestPauseWhileServersRefuse(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	refusingServer := listener.Addr().String()
+	require.NoError(t, listener.Close())
+
+	dbFolder := test.TstTempDir("btc-dbfolder")
+	defer func() { _ = os.RemoveAll(dbFolder) }()
+	btcCoin := NewCoin(coin.CodeTBTC, "Some coin", "TBTC", coin.BtcUnitDefault,
+		&chaincfg.TestNet3Params, dbFolder, []*config.ServerInfo{{Server: refusingServer}},
+		explorer, addressExplorer, socksproxy.NewSocksProxy(false, ""))
+	require.NoError(t, btcCoin.Initialize())
+	defer func() { _ = btcCoin.Close() }()
+
+	// The failover reports a connection error once every server failed and it
+	// starts waiting to retry, with the header download blocked inside it.
+	require.Eventually(t, func() bool {
+		return btcCoin.blockchain.ConnectionError() != nil
+	}, 5*time.Second, 10*time.Millisecond)
+
+	paused := make(chan struct{})
+	go func() {
+		btcCoin.Pause()
+		close(paused)
+	}()
+	select {
+	case <-paused:
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "Pause blocked while the server refuses")
 	}
 }
