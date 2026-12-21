@@ -15,6 +15,7 @@
 package failover
 
 import (
+	"context"
 	"errors"
 	"math/rand"
 	"sync"
@@ -67,8 +68,9 @@ type Client interface {
 type Server[C Client] struct {
 	// Name is a name of the server, useful for logging etc.
 	Name string
-	// Connect connects to the server.
-	Connect func() (C, error)
+	// Connect connects to the server. ctx is canceled when the failover is paused or closed;
+	// Connect should then return promptly, so that Pause and Close do not wait for it.
+	Connect func(ctx context.Context) (C, error)
 }
 
 func (s *Server[C]) String() string { return s.Name }
@@ -132,8 +134,13 @@ type Failover[C Client] struct {
 	// paused is set by Pause and cleared by Resume. While paused, no new
 	// connection is established (establishConnection bails) so Call and
 	// Subscribe behave as disconnected until Resume. Guarded by closedMu.
-	paused   bool
-	closedMu sync.RWMutex
+	paused bool
+	// cancelConnect cancels the context of the connection loop in progress,
+	// which ends its connection attempt or retry wait: establishConnection
+	// holds `mutex` through both, and Pause and Close take it. nil while no
+	// loop runs. Guarded by closedMu.
+	cancelConnect context.CancelFunc
+	closedMu      sync.RWMutex
 
 	quitCh chan struct{}
 }
@@ -165,6 +172,10 @@ func New[C Client](opts *Options[C]) *Failover[C] {
 
 // `mutex` write lock must be held when calling this function.
 func (f *Failover[C]) establishConnection() error {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	f.setCancelConnect(cancel)
+	defer f.setCancelConnect(nil)
 	for !f.isClosed() && !f.isPaused() {
 		currentServerIndex := f.currentServerIndex
 		if f.enableRetry && currentServerIndex == f.startServerIndex {
@@ -188,9 +199,14 @@ func (f *Failover[C]) establishConnection() error {
 					return ErrClosed
 				case <-time.After(retryTimeout):
 				case <-f.manualReconnect:
+				case <-ctx.Done():
 				}
 			}
 
+			// Paused or closed during the wait: stop instead of connecting.
+			if ctx.Err() != nil {
+				break
+			}
 		}
 		f.enableRetry = true
 
@@ -199,8 +215,13 @@ func (f *Failover[C]) establishConnection() error {
 			continue
 		}
 		server := f.opts.Servers[currentServerIndex]
-		currentClient, err := server.Connect()
+		currentClient, err := server.Connect(ctx)
 		if err != nil {
+			// Paused or closed during the attempt: stop without counting
+			// a server failure.
+			if ctx.Err() != nil {
+				break
+			}
 			f.currentServerIndex = (f.currentServerIndex + 1) % len(f.opts.Servers)
 			f.clientCounter++
 			f.lastErr = err
@@ -406,6 +427,14 @@ func (f *Failover[C]) isClosed() bool {
 	return f.closed
 }
 
+// setCancelConnect records the cancel function of the connection loop in progress, which Pause
+// and Close call. A Pause or Close that came first is seen by the loop condition.
+func (f *Failover[C]) setCancelConnect(cancel context.CancelFunc) {
+	f.closedMu.Lock()
+	defer f.closedMu.Unlock()
+	f.cancelConnect = cancel
+}
+
 func (f *Failover[C]) isPaused() bool {
 	f.closedMu.RLock()
 	defer f.closedMu.RUnlock()
@@ -424,7 +453,7 @@ func (f *Failover[C]) ManualReconnect() {
 
 // Close closes the failover client and closes the current client, resulting in `ErrClosed` in all
 // future `Call` and `Subscribe` calls. It also calls `Close()` on the currently active client if
-// one exists.
+// one exists, and ends a connection attempt or retry wait in progress instead of waiting for it.
 func (f *Failover[C]) Close() {
 	alreadyClosed := func() bool {
 		f.closedMu.Lock()
@@ -433,6 +462,9 @@ func (f *Failover[C]) Close() {
 			return true
 		}
 		f.closed = true
+		if f.cancelConnect != nil {
+			f.cancelConnect()
+		}
 		return false
 	}()
 	if alreadyClosed {
@@ -445,8 +477,9 @@ func (f *Failover[C]) Close() {
 }
 
 // Pause closes the current client connection and stops the failover from
-// reconnecting, without permanently closing it (unlike Close). While paused,
-// `Call` and `Subscribe` behave as disconnected (they return ErrPaused). A
+// reconnecting, without permanently closing it (unlike Close). It ends a
+// connection attempt or retry wait in progress instead of waiting for it. While
+// paused, `Call` and `Subscribe` behave as disconnected (they return ErrPaused). A
 // subsequent `Resume` reconnects and replays all subscriptions registered
 // before the pause. Pause is idempotent and a no-op on a closed client.
 //
@@ -461,6 +494,9 @@ func (f *Failover[C]) Pause() {
 			return false
 		}
 		f.paused = true
+		if f.cancelConnect != nil {
+			f.cancelConnect()
+		}
 		return true
 	}()
 	if !pause {
