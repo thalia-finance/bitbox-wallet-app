@@ -124,8 +124,12 @@ func (tx *Tx) TxInfo(txHash chainhash.Hash) (
 	*transactions.DBTxInfo, error) {
 	bucketTransactions := tx.tx.Bucket([]byte(bucketTransactionsKey))
 	walletTx := newWalletTransaction()
-	if _, err := readJSON(bucketTransactions, txHash[:], walletTx); err != nil {
+	found, err := readJSON(bucketTransactions, txHash[:], walletTx)
+	if err != nil {
 		return nil, err
+	}
+	if !found {
+		return nil, nil
 	}
 	walletTx.TxHash = txHash
 	return walletTx, nil

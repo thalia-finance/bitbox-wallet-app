@@ -265,6 +265,9 @@ func TestTxQuick(t *testing.T) {
 
 				require.NoError(t, tx.DeleteTx(txHash))
 				delete(allTxHashes, txHash)
+				txInfo, err = tx.TxInfo(txHash)
+				require.NoError(t, err)
+				require.Nil(t, txInfo)
 				require.True(t, checkTxHashes())
 			})
 		}
@@ -294,6 +297,23 @@ func TestPutTxHeaderTimestampNotOverwrittenWithNil(t *testing.T) {
 		require.NotNil(t, txInfo.HeaderTimestamp)
 		require.Equal(t, t1.UnixNano(), txInfo.HeaderTimestamp.UnixNano())
 		require.Equal(t, 101, txInfo.Height)
+	})
+}
+
+// TestTxInfoNotFound checks that an unknown transaction is reported as nil, both before anything was
+// stored and next to a stored transaction.
+func TestTxInfoNotFound(t *testing.T) {
+	testTx(func(tx *Tx) {
+		unknown := chainhash.HashH([]byte("unknown"))
+		txInfo, err := tx.TxInfo(unknown)
+		require.NoError(t, err)
+		require.Nil(t, txInfo)
+
+		msgTx := wire.NewMsgTx(wire.TxVersion)
+		require.NoError(t, tx.PutTx(msgTx.TxHash(), msgTx, 0, nil))
+		txInfo, err = tx.TxInfo(unknown)
+		require.NoError(t, err)
+		require.Nil(t, txInfo)
 	})
 }
 

@@ -221,7 +221,8 @@ func (transactions *Transactions) processTxForAddress(
 		return false, errp.WithMessage(err, "failed to put tx")
 	}
 
-	newlyConfirmed := txInfo.Height <= 0 && height > 0
+	// A transaction that is not indexed yet was not confirmed before either.
+	newlyConfirmed := (txInfo == nil || txInfo.Height <= 0) && height > 0
 
 	if err := dbTx.AddAddressToTx(txHash, scriptHashHex); err != nil {
 		return false, errp.WithMessage(err, "failed to add address to tx")
@@ -305,6 +306,9 @@ func (transactions *Transactions) SpendableOutputs() (map[wire.OutPoint]*Spendab
 				txInfo, err := dbTx.TxInfo(outPoint.Hash)
 				if err != nil {
 					return nil, err
+				}
+				if txInfo == nil {
+					return nil, errp.Newf("missing transaction %s", outPoint.Hash)
 				}
 				confirmed := txInfo.Height > 0
 
@@ -562,6 +566,11 @@ func (transactions *Transactions) getTransactionCached(
 		return nil, nil, errp.WithMessage(err, "failed to retrieve transaction info")
 	}
 
+	if txInfo == nil {
+		// Not indexed: a new history entry, or the parent of somebody else's input.
+		txInfo = &DBTxInfo{}
+	}
+
 	headerTimestamp := transactions.getCachedTimestampAtHeight(height, txInfo.HeaderTimestamp)
 
 	if txInfo.Tx != nil {
@@ -600,6 +609,9 @@ func (transactions *Transactions) Balance() (*accounts.Balance, error) {
 			txInfo, err := dbTx.TxInfo(outPoint.Hash)
 			if err != nil {
 				return nil, err
+			}
+			if txInfo == nil {
+				return nil, errp.Newf("missing transaction %s", outPoint.Hash)
 			}
 			confirmed := txInfo.Height > 0
 			availableOutput := confirmed
@@ -763,6 +775,9 @@ func (transactions *Transactions) Transactions(
 			txInfo, err := dbTx.TxInfo(txHash)
 			if err != nil {
 				return nil, err
+			}
+			if txInfo == nil {
+				return nil, errp.Newf("missing transaction %s", txHash)
 			}
 			txData, err := transactions.txInfo(dbTx, txInfo, isChange)
 			if err != nil {

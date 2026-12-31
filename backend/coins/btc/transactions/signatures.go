@@ -32,7 +32,7 @@ func (transactions *Transactions) verifyHistorySignatures(
 			if err != nil {
 				return err
 			}
-			if txInfo.Tx == nil {
+			if txInfo == nil || txInfo.Tx == nil {
 				return errp.Newf("missing transaction %s", txHash)
 			}
 			for _, txIn := range txInfo.Tx.TxIn {

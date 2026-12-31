@@ -31,7 +31,7 @@ func (transactions *Transactions) unverifiedTransactions() (map[chainhash.Hash]i
 			if err != nil {
 				return nil, err
 			}
-			if txInfo.Tx == nil {
+			if txInfo == nil || txInfo.Tx == nil {
 				transactions.log.Warning("Transaction body missing")
 				continue
 			}
